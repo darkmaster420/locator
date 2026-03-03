@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Locator</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --border: #2a2a2a;
+      --text: #e4e4e4;
+      --text-dim: #888;
+      --accent: #4f8cff;
+      --accent-hover: #6aa0ff;
+      --success: #34d399;
+      --error: #ef4444;
+      --radius: 12px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ── Screens ─────────────────────────────────────── */
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+      animation: fadeIn 0.3s ease;
+    }
+    .screen.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Password Screen ─────────────────────────────── */
+    #password-screen {
+      text-align: center;
+    }
+
+    .lock-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      opacity: 0.6;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: var(--text-dim);
+      font-size: 14px;
+      margin-bottom: 28px;
+    }
+
+    .input-group {
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--accent);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:hover { background: var(--accent-hover); }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-success {
+      background: var(--success);
+    }
+    .btn-success:hover { background: #2bc48c; }
+
+    .error-msg {
+      color: var(--error);
+      font-size: 13px;
+      margin-top: 8px;
+      min-height: 20px;
+    }
+
+    /* ── Location Screen ─────────────────────────────── */
+    #location-screen {
+      text-align: center;
+    }
+
+    .location-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .pin-icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+    }
+
+    .coords {
+      font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+      font-size: 14px;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+      word-break: break-all;
+    }
+
+    .accuracy {
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    #map-frame {
+      width: 100%;
+      height: 220px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    #map-frame iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .label-group {
+      margin-bottom: 16px;
+    }
+
+    .label-group label {
+      display: block;
+      text-align: left;
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    /* ── Status Screen ───────────────────────────────── */
+    #status-screen {
+      text-align: center;
+    }
+
+    .status-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+
+    .result-list {
+      list-style: none;
+      text-align: left;
+      margin: 16px 0;
+    }
+
+    .result-list li {
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    .result-list .badge {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .badge-ok { background: #163a2a; color: var(--success); }
+    .badge-fail { background: #3a1616; color: var(--error); }
+
+    .spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      margin: 0 auto;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      margin-top: 16px;
+      color: var(--text-dim);
+      font-size: 14px;
+    }
+
+    /* ── Misc ─────────────────────────────────────────── */
+    .mt-12 { margin-top: 12px; }
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 14px;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ─── Password Screen ──────────────────────────── -->
+  <div id="password-screen" class="screen active">
+    <div class="lock-icon">🔒</div>
+    <h1>Locator</h1>
+    <p class="subtitle">Enter the password to continue</p>
+    <form id="pw-form">
+      <div class="input-group">
+        <input
+          type="password"
+          id="pw-input"
+          placeholder="Password"
+          autocomplete="off"
+          autofocus
+        />
+      </div>
+      <button type="submit" class="btn" id="pw-btn">Unlock</button>
+      <div class="error-msg" id="pw-error"></div>
+    </form>
+  </div>
+
+  <!-- ─── Location Screen ─────────────────────────── -->
+  <div id="location-screen" class="screen">
+    <div class="location-card">
+      <div class="pin-icon">📍</div>
+      <h1>Your Location</h1>
+      <p class="coords" id="coords-text">Fetching…</p>
+      <p class="accuracy" id="accuracy-text"></p>
+    </div>
+
+    <div id="map-frame"></div>
+
+    <div class="label-group">
+      <label for="name-input">Your Name</label>
+      <input
+        type="text"
+        id="name-input"
+        placeholder="Enter your name"
+        required
+      />
+    </div>
+
+    <div class="label-group">
+      <label for="label-input">Label (optional)</label>
+      <input
+        type="text"
+        id="label-input"
+        placeholder="e.g. Home, Work, Car…"
+      />
+    </div>
+
+    <button class="btn btn-success" id="share-btn" disabled>
+      Share Location
+    </button>
+
+    <div class="error-msg mt-12" id="loc-error"></div>
+  </div>
+
+  <!-- ─── Status Screen ───────────────────────────── -->
+  <div id="status-screen" class="screen">
+    <div id="status-content">
+      <div class="spinner"></div>
+      <p class="loading-text">Sending location…</p>
+    </div>
+  </div>
+
+  <script>
+    const API = "";
+    let sessionToken = null;
+    let currentPos = null;
+
+    // ── Helpers ────────────────────────────────────────
+    function show(id) {
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    async function api(path, body) {
+      const opts = {
+        method: body ? "POST" : "GET",
+        headers: {
+          "Content-Type": "application/json",
+          ...(sessionToken && { "x-session-token": sessionToken }),
+        },
+      };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(API + path, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    // ── Password ──────────────────────────────────────
+    const pwForm = document.getElementById("pw-form");
+    const pwInput = document.getElementById("pw-input");
+    const pwError = document.getElementById("pw-error");
+    const pwBtn = document.getElementById("pw-btn");
+
+    pwForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      pwError.textContent = "";
+      pwBtn.disabled = true;
+      pwBtn.textContent = "Checking…";
+
+      try {
+        const data = await api("/api/verify", { password: pwInput.value });
+        sessionToken = data.token;
+        show("location-screen");
+        startGeolocation();
+      } catch (err) {
+        pwError.textContent = err.message === "Wrong password"
+          ? "Incorrect password"
+          : err.message;
+      } finally {
+        pwBtn.disabled = false;
+        pwBtn.textContent = "Unlock";
+      }
+    });
+
+    // ── Geolocation ───────────────────────────────────
+    const coordsText = document.getElementById("coords-text");
+    const accuracyText = document.getElementById("accuracy-text");
+    const mapFrame = document.getElementById("map-frame");
+    const shareBtn = document.getElementById("share-btn");
+    const locError = document.getElementById("loc-error");
+
+    function startGeolocation() {
+      if (!navigator.geolocation) {
+        locError.textContent = "Geolocation is not supported by your browser.";
+        return;
+      }
+
+      coordsText.textContent = "Fetching your location…";
+
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          currentPos = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy,
+          };
+
+          coordsText.textContent =
+            `${currentPos.lat.toFixed(6)}, ${currentPos.lng.toFixed(6)}`;
+          accuracyText.textContent =
+            `Accuracy: ~${Math.round(currentPos.accuracy)}m`;
+
+          // Embed OSM map
+          mapFrame.innerHTML = `<iframe
+            src="https://www.openstreetmap.org/export/embed.html?bbox=${currentPos.lng - 0.005},${currentPos.lat - 0.003},${currentPos.lng + 0.005},${currentPos.lat + 0.003}&layer=mapnik&marker=${currentPos.lat},${currentPos.lng}"
+            loading="lazy"
+          ></iframe>`;
+
+          shareBtn.disabled = false;
+          locError.textContent = "";
+        },
+        (err) => {
+          coordsText.textContent = "Unable to get location";
+          locError.textContent = err.message;
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+      );
+    }
+
+    // ── Share ─────────────────────────────────────────
+    shareBtn.addEventListener("click", async () => {
+      if (!currentPos) return;
+
+      const name = document.getElementById("name-input").value.trim();
+      if (!name) {
+        locError.textContent = "Please enter your name before sharing.";
+        document.getElementById("name-input").focus();
+        return;
+      }
+      locError.textContent = "";
+
+      show("status-screen");
+
+      const label = document.getElementById("label-input").value.trim();
+
+      try {
+        const data = await api("/api/share", { ...currentPos, name, label });
+        renderResults(data.results);
+      } catch (err) {
+        document.getElementById("status-content").innerHTML = `
+          <div class="status-icon">❌</div>
+          <h1>Failed</h1>
+          <p class="subtitle">${err.message}</p>
+          <button class="btn mt-12" onclick="show('location-screen')">Try Again</button>
+        `;
+      }
+    });
+
+    function renderResults(results) {
+      const items = Object.entries(results)
+        .map(([svc, status]) => {
+          const ok = status === "sent";
+          return `<li>
+            <span>${svc.charAt(0).toUpperCase() + svc.slice(1)}</span>
+            <span class="badge ${ok ? "badge-ok" : "badge-fail"}">
+              ${ok ? "✓ Sent" : status}
+            </span>
+          </li>`;
+        })
+        .join("");
+
+      const allOk = Object.values(results).every((s) => s === "sent");
+
+      document.getElementById("status-content").innerHTML = `
+        <div class="status-icon">${allOk ? "✅" : "⚠️"}</div>
+        <h1>${allOk ? "Location Sent!" : "Partially Sent"}</h1>
+        <ul class="result-list">${items}</ul>
+        <button class="btn mt-12" onclick="show('location-screen')">Done</button>
+      `;
+    }
+  </script>
+</body>
+</html>

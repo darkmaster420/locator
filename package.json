@@ -1,0 +1,13 @@
+{
+  "name": "locator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simple location sharing webapp for Cloudflare Pages",
+  "scripts": {
+    "dev": "npx wrangler pages dev public --binding PASSWORD=changeme SESSION_SECRET=dev-secret-change-me",
+    "deploy": "npx wrangler pages deploy public"
+  },
+  "devDependencies": {
+    "wrangler": "^3.99.0"
+  }
+}
